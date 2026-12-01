@@ -36,3 +36,10 @@ Then scan the QR code with Expo Go, or press `a` for Android / `i` for iOS / `w`
 - The category screen reads `id` with a typed `useLocalSearchParams<{ id: string }>()` and looks it up with `categories.find(item => item.id === id)`.
 - Header title is set with `<Stack.Screen options={{ title: category?.name ?? 'Category' }} />`.
 - An unknown id like `/category/999` shows "Category not found" with a button back to Home (falls back to `router.replace('/')` if there is no history).
+
+### Assignment 4: Products and reusable cards
+- `src/data/products.ts` exports the `Product` type (`id, categoryId, name, price, quantity, image`) and 12 campus products across 5 categories (2 to 3 each). Every `categoryId` matches a real `Category.id`.
+- `src/components/ProductCard.tsx` takes `product: Product` and `onAdd: (product: Product) => void`. It shows the image, name (max 2 lines), pack size, ₹ price and an ADD button.
+- The category screen uses `products.filter(product => product.categoryId === id)` and renders the cards with `ScrollView` + `map` (key = `product.id`) in a two-per-row wrap.
+- ADD shows a product-specific "Cart coming soon" alert. No cart state, counters or storage.
+- Unknown category handling from A3 is unchanged.
