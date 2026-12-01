@@ -1,6 +1,16 @@
 # CampusStore
 
-A campus essentials browsing app built with Expo, React Native, TypeScript and Expo Router. Students can look through stationery, snacks, study gear, bottles and hostel room stuff. It is a browsing app only, no checkout.
+A campus essentials browsing app built with **Expo, React Native, TypeScript and Expo Router**. Students can look through stationery, midnight snacks, study gear, bottles and hostel room stuff, one category at a time.
+
+It is a browsing app only. There is no login, backend, cart or checkout. The ADD button just shows a "cart coming soon" alert.
+
+| Home | Search preview | Category (FlatList) |
+| --- | --- | --- |
+| ![Home](screenshots/01-home.png) | ![Search](screenshots/02-home-search.png) | ![Stationery](screenshots/03-category-stationery.png) |
+
+| Valid but empty category | Invalid category id | Explore tab |
+| --- | --- | --- |
+| ![Empty](screenshots/04-category-empty.png) | ![Not found](screenshots/05-category-not-found.png) | ![Explore](screenshots/06-explore.png) |
 
 ## Run it
 
@@ -9,37 +19,140 @@ npm install
 npx expo start
 ```
 
-Then scan the QR code with Expo Go, or press `a` for Android / `i` for iOS / `w` for web.
+Scan the QR code with Expo Go, or press `a` for Android, `i` for iOS, `w` for web.
 
-## Change summary
+Type check:
+
+```bash
+npx tsc --noEmit
+```
+
+## Navigation flow
+
+```text
+Root Stack (src/app/_layout.tsx)
+├── (tabs)  ← header hidden, native tab bar
+│   ├── Home     (index.tsx)    search + "Shop by Category" grid
+│   └── Explore  (explore.tsx)  about CampusStore
+└── category/[id]               pushed on top of the tabs, shows a back button
+```
+
+1. App opens on the **Home** tab.
+2. Tapping a `CategoryCard` calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })`.
+3. `category/[id].tsx` reads the id with `useLocalSearchParams<{ id: string }>()`.
+4. `categories.find(...)` gets the category, `products.filter(...)` gets its products.
+5. Three outcomes:
+   - valid id with products → two-column `FlatList` of `ProductCard`s
+   - valid id with zero products (`sports`) → `ListEmptyComponent` ("Nothing here yet")
+   - unknown id (`/category/999`) → separate "Category not found" screen with a Back to Home button
+6. The header back arrow (or Back to Home) returns to the tabs. Tabs are not shown on the category screen because it lives in the root Stack.
+
+## Folder structure
+
+```text
+src/
+  app/
+    _layout.tsx          root Stack
+    (tabs)/
+      _layout.tsx        tab navigator (Home, Explore)
+      index.tsx          Home screen
+      explore.tsx        Explore screen
+    category/
+      [id].tsx           one dynamic screen for every category
+  components/
+    CategoryCard.tsx     reusable category tile
+    ProductCard.tsx      reusable product card with ADD
+    app-tabs.tsx         native tab bar (iOS / Android)
+    app-tabs.web.tsx     simple bottom tab bar for web
+  data/
+    categories.ts        Category type + 6 categories
+    products.ts          Product type + 12 products
+  constants/theme.ts     colors used by the native tab bar
+screenshots/             images used in this README
+```
+
+## TypeScript models
+
+```ts
+// src/data/categories.ts
+export type Category = {
+  id: string;
+  name: string;
+  image: string;
+};
+
+// src/data/products.ts
+export type Product = {
+  id: string;
+  categoryId: string; // points at Category.id
+  name: string;
+  price: number;      // number in data, "₹" added in the UI
+  quantity: string;   // pack size, e.g. "Pack of 5"
+  image: string;
+};
+```
+
+Component props:
+
+```ts
+type CategoryCardProps = { category: Category; onPress: (category: Category) => void };
+type ProductCardProps  = { product: Product;  onAdd: (product: Product) => void };
+```
+
+Catalog: 6 categories, 12 products. Stationery 3, Midnight Snacks 3, Study Gear 2, Bottles & Flasks 2, Room Essentials 2, Sports Corner 0 (kept empty on purpose to show the empty state).
+
+## Test scenarios
+
+| # | Steps | Expected |
+| --- | --- | --- |
+| 1 | Open the app | Home shows header (name, tagline, location row), search box and the category grid |
+| 2 | Type `gel pens` in search | ✕ clear button appears and "Searching for: gel pens" shows. Categories are not filtered |
+| 3 | Type only spaces | No preview (text is trimmed), ✕ is still visible |
+| 4 | Tap ✕ | Input clears, preview and ✕ disappear |
+| 5 | Tap each of the 6 categories | Each opens `category/<id>` with the correct header title |
+| 6 | Open Stationery | Header "Stationery · 3 items on campus", 2 cards per row, only stationery items |
+| 7 | Tap ADD on "Gel Pen Set for Exam Season" | Alert "Cart coming soon" naming that product and ₹120. Nothing else changes |
+| 8 | Open Sports Corner | "Nothing here yet" box (valid category, zero products) |
+| 9 | Open `/category/999` (web URL, or `npx uri-scheme open campusstore://category/999`) | Red "Category not found" screen, no crash |
+| 10 | Press back / Back to Home | Returns to Home with tabs visible |
+| 11 | Switch to Explore and back | Both tabs work and Home keeps its layout |
+| 12 | Run on a small phone | Text stays readable, Home scrolls, product names cut at 2 lines |
+
+> Note: `Alert.alert` does nothing in React Native Web, so test ADD on a phone or emulator.
+
+## Change summary per milestone
+
+Each milestone is a commit with a tag (`assignment-1` to `assignment-5`).
 
 ### Assignment 1: Static home shell
-- Home screen with a purple header: app name, tagline "Ready for your next class" and a campus location row (horizontal rows built with `flexDirection: 'row'`).
-- Search box with a `TextInput` and a helpful placeholder (uncontrolled for now).
-- `ScrollView` with the "Shop by Category" title and a short intro.
-- All styles live in `StyleSheet.create`, every piece of text is inside `<Text>`, and the screen uses `SafeAreaView` from `react-native-safe-area-context`.
+- Home screen with header: app name, tagline "Ready for your next class" and campus location, built with `flexDirection: 'row'` rows.
+- Uncontrolled search `TextInput` with a helpful placeholder.
+- `ScrollView` with "Shop by Category" title and short intro.
+- All styles in `StyleSheet.create`, all text inside `<Text>`, `SafeAreaView` for safe areas.
 - Explore tab rewritten as a short "About CampusStore" screen.
 
 ### Assignment 2: Interactive home and category grid
-- Search is now controlled: `searchQuery` lives in `useState` and is wired with `value` + `onChangeText`.
-- A ✕ clear button shows up only when the input is not empty.
-- When the trimmed text is not empty, a "Searching for: ..." preview appears. No filtering yet.
-- `src/data/categories.ts` exports the `Category` type and 6 campus categories.
-- `src/components/CategoryCard.tsx` is a reusable, accessible `Pressable` card that takes `category` and an `onPress(category)` callback.
-- Home renders the grid with `categories.map` (key = `category.id`) in a 3-column `flexWrap` layout.
-- Tapping a card shows an `Alert` with that category's name.
+- Controlled search (`useState` + `value` + `onChangeText`), ✕ clear button only when not empty, "Searching for: ..." preview when the trimmed text is not empty. No filtering.
+- `Category` type and 6 categories in `src/data/categories.ts`.
+- Reusable `CategoryCard` (`category` + `onPress` callback), rendered with `categories.map` (key `category.id`) in a 3-column `flexWrap` grid.
+- Tapping a card showed an `Alert` with its name.
 
 ### Assignment 3: Category navigation
-- Root `src/app/_layout.tsx` is a `Stack`. The `(tabs)` group (Home + Explore, native tabs) sits inside it with no header.
-- One dynamic route, `src/app/category/[id].tsx`, handles every category. No per-category screen files.
-- Home calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })` inside the card's press callback. The A2 alert is replaced by navigation.
-- The category screen reads `id` with a typed `useLocalSearchParams<{ id: string }>()` and looks it up with `categories.find(item => item.id === id)`.
-- Header title is set with `<Stack.Screen options={{ title: category?.name ?? 'Category' }} />`.
-- An unknown id like `/category/999` shows "Category not found" with a button back to Home (falls back to `router.replace('/')` if there is no history).
+- Root `Stack` with the `(tabs)` group inside it. One dynamic `category/[id].tsx` route.
+- Home pushes `{ pathname: '/category/[id]', params: { id } }` instead of the alert.
+- Typed `useLocalSearchParams`, `categories.find`, `Stack.Screen` title `category?.name ?? 'Category'`.
+- Unknown ids show "Category not found" without crashing.
 
 ### Assignment 4: Products and reusable cards
-- `src/data/products.ts` exports the `Product` type (`id, categoryId, name, price, quantity, image`) and 12 campus products across 5 categories (2 to 3 each). Every `categoryId` matches a real `Category.id`.
-- `src/components/ProductCard.tsx` takes `product: Product` and `onAdd: (product: Product) => void`. It shows the image, name (max 2 lines), pack size, ₹ price and an ADD button.
-- The category screen uses `products.filter(product => product.categoryId === id)` and renders the cards with `ScrollView` + `map` (key = `product.id`) in a two-per-row wrap.
-- ADD shows a product-specific "Cart coming soon" alert. No cart state, counters or storage.
-- Unknown category handling from A3 is unchanged.
+- `Product` type and 12 products linked by `categoryId`.
+- Reusable `ProductCard` (`product` + typed `onAdd`) with image, 2-line name, pack size, ₹ price and ADD.
+- Category screen filters with `products.filter(p => p.categoryId === id)` and renders with `ScrollView` + `map`.
+- ADD shows a product-specific "Cart coming soon" alert. No cart state.
+
+### Assignment 5: Complete browsing experience
+- Product list moved from `ScrollView` + `map` to a `FlatList` with `data`, `renderItem`, `keyExtractor={item => item.id}` and `numColumns={2}`.
+- `columnWrapperStyle` for even two-column rows, title and item count in `ListHeaderComponent`.
+- `ListEmptyComponent` for a valid category with zero products (Sports Corner).
+- Invalid ids return early with a separate "Category not found" view, so empty and invalid look different.
+- Web tab bar simplified to Home / Explore at the bottom, unused starter template files removed.
+- README now covers navigation flow, folder tree, models, test scenarios and screenshots.
