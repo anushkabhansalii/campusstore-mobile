@@ -1,11 +1,14 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
 import { categories, type Category } from '@/data/categories';
 
 export default function HomeScreen() {
+  const router = useRouter();
+
   // Controlled search input: the text always comes from this state
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -14,7 +17,11 @@ export default function HomeScreen() {
   };
 
   const handleCategoryPress = (category: Category) => {
-    Alert.alert(category.name, `You picked ${category.name}. Category pages are coming next!`);
+    // Navigation happens only when the user taps, so push lives inside the press callback
+    router.push({
+      pathname: '/category/[id]',
+      params: { id: category.id },
+    });
   };
 
   return (
