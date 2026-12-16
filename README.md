@@ -274,3 +274,45 @@ Import `database/postman/campusstore.postman_collection.json` and `campusstore.p
 The collection has 19 test assertions; the run output is in `evidence/assignment-8/postman-run.txt` (key redacted).
 
 **is_available check:** set `Cold Coffee Can` to `is_available = false` in Table Editor, it disappears from the public GET, then set it back to `true` and it returns.
+
+## Assignment 9: Expo connected to Supabase, live Home categories
+
+### Setup
+
+```bash
+npm install
+cp .env.example .env      # then fill in your project URL and PUBLISHABLE key
+npx expo start -c         # -c clears the cache so new env values are picked up
+```
+
+```text
+EXPO_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_KEY=<publishable key>
+```
+
+`.env` is git-ignored. Only `.env.example` with blank values is committed.
+
+### What changed
+
+- `utils/supabase.ts` creates the client from the two `EXPO_PUBLIC_` values. If either is missing it exports `null`, and screens show a readable "Supabase is not configured" message instead of crashing.
+- `Category` moved to `src/types/category.ts`. `toCategory` turns the numeric database id into a string because route params are strings.
+- Home uses `useState` + `useEffect` to run `supabase.from('category').select('id,name,image').order('id')` once per mount. An `active` flag set to `false` in the cleanup stops a late response from updating the screen after it unmounts.
+- Home shows four separate outcomes: a loading spinner, a request error with **Try again**, "No categories yet" for an empty table, or the `CategoryCard` grid. It never falls back to a local array.
+- Search preview, clear button, tabs and category navigation are unchanged.
+
+### Checkpoint limitation (fixed in Assignment 10)
+
+At this milestone the category screen still reads `src/data/categories.ts` and `src/data/products.ts`. Their ids were changed to `'1'` to `'6'` to match the ids a fresh project gets from `seed.sql` plus the manual Sports Corner row, so tapping a live category still opens the right local screen. The local product list is the older 12-item list, not the 18 products in the database.
+
+### Tests (`evidence/assignment-9/e2e-results.txt`, screenshots in `screenshots/assignment-9/`)
+
+| Scenario | Result |
+| --- | --- |
+| Home lists the 6 database categories in id order | PASS |
+| Slow request shows "Loading categories..." then the grid | PASS |
+| Server failure shows the error and no cards; Try again recovers | PASS |
+| Empty response shows "No categories yet" with no fallback cards | PASS |
+| Rename + new image for category 1 in the database, reopen Home: new name shows with no code change | PASS |
+| No `.env`: "Supabase is not configured" message, header and search still work | PASS |
+| Search preview trims, does not filter, clear resets | PASS |
+| Stationery opens `/category/1`, Sports Corner `/category/6` shows the empty state, `/category/999` shows not found | PASS |

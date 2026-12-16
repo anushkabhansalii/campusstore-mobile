@@ -1,0 +1,18 @@
+PASS Home shows 6 DB categories in id order ['Stationery', 'Midnight Snacks', 'Study Gear', 'Bottles & Flasks', 'Room Essentials', 'Sports Corner']
+PASS Loading state visible while request is slow
+PASS Loading state replaced by grid
+PASS Request error shown
+PASS No category cards while in error
+PASS Try again recovers and shows 6 categories
+PASS Empty catalogue state shown, no fallback cards
+PASS Renamed category appears after remount
+PASS Search preview trims input
+PASS Search does not filter categories
+PASS Clear button resets search
+PASS Stationery card routes to /category/1 and opens Stationery
+PASS Sports Corner (id 6) shows empty state
+PASS /category/999 shows Category not found
+PASS No uncaught JS errors on configured build
+PASS Missing .env shows readable config error
+PASS Header and search still render without config
+17 / 17 passed

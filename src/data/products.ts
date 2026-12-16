@@ -1,6 +1,6 @@
 export type Product = {
   id: string;
-  categoryId: string; // must match a Category id from categories.ts
+  categoryId: string; // matches a Category id (temporary local data until Assignment 10)
   name: string;
   price: number; // plain number, the ₹ sign is added in the UI
   quantity: string;
@@ -14,7 +14,7 @@ export const products: Product[] = [
   // STATIONERY
   {
     id: 'p-101',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Spiral Lecture Notebook (Ruled, A5)',
     price: 85,
     quantity: '200 pages',
@@ -22,7 +22,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-102',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Gel Pen Set for Exam Season',
     price: 120,
     quantity: 'Pack of 5',
@@ -30,7 +30,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-103',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Pastel Highlighters',
     price: 150,
     quantity: 'Pack of 6',
@@ -40,7 +40,7 @@ export const products: Product[] = [
   // MIDNIGHT SNACKS
   {
     id: 'p-201',
-    categoryId: 'snacks',
+    categoryId: '2',
     name: 'Instant Masala Noodles',
     price: 14,
     quantity: '70 g',
@@ -48,7 +48,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-202',
-    categoryId: 'snacks',
+    categoryId: '2',
     name: 'Roasted Peanut Chikki Bar',
     price: 25,
     quantity: '40 g',
@@ -56,7 +56,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-203',
-    categoryId: 'snacks',
+    categoryId: '2',
     name: 'Cold Coffee Can',
     price: 60,
     quantity: '180 ml',
@@ -66,7 +66,7 @@ export const products: Product[] = [
   // STUDY GEAR
   {
     id: 'p-301',
-    categoryId: 'study-gear',
+    categoryId: '3',
     name: 'Scientific Calculator',
     price: 950,
     quantity: '1 unit',
@@ -74,7 +74,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-302',
-    categoryId: 'study-gear',
+    categoryId: '3',
     name: 'Clip-on LED Study Lamp',
     price: 399,
     quantity: '1 unit',
@@ -84,7 +84,7 @@ export const products: Product[] = [
   // BOTTLES & FLASKS
   {
     id: 'p-401',
-    categoryId: 'bottles',
+    categoryId: '4',
     name: 'Steel Insulated Water Bottle',
     price: 549,
     quantity: '750 ml',
@@ -92,7 +92,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-402',
-    categoryId: 'bottles',
+    categoryId: '4',
     name: 'Leak-proof Chai Flask',
     price: 299,
     quantity: '350 ml',
@@ -102,7 +102,7 @@ export const products: Product[] = [
   // ROOM ESSENTIALS
   {
     id: 'p-501',
-    categoryId: 'room',
+    categoryId: '5',
     name: 'Fairy Lights for Hostel Room',
     price: 199,
     quantity: '5 m',
@@ -110,7 +110,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-502',
-    categoryId: 'room',
+    categoryId: '5',
     name: 'Foldable Laundry Basket',
     price: 249,
     quantity: '1 unit',

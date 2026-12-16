@@ -1,13 +1,67 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
-import { categories, type Category } from '@/data/categories';
+import { toCategory, type Category } from '@/types/category';
+import { SUPABASE_NOT_CONFIGURED, supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
+
+  // Categories come from Supabase, not from a local array
+  const [categoryList, setCategoryList] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  // Bumped by "Try again" so the effect below runs one more time
+  const [reloadCount, setReloadCount] = useState(0);
+
+  useEffect(() => {
+    // Set to false in cleanup so a late response cannot update an unmounted screen
+    let active = true;
+
+    async function loadCategories() {
+      setLoading(true);
+      setError('');
+
+      if (!supabase) {
+        setError(SUPABASE_NOT_CONFIGURED);
+        setLoading(false);
+        return;
+      }
+
+      const { data, error: requestError } = await supabase
+        .from('category')
+        .select('id,name,image')
+        .order('id', { ascending: true });
+
+      if (!active) return;
+
+      if (requestError) {
+        setError(requestError.message || 'Could not load categories.');
+        setCategoryList([]);
+      } else {
+        // Database ids are numbers; routes need strings
+        setCategoryList((data ?? []).map(toCategory));
+      }
+      setLoading(false);
+    }
+
+    loadCategories();
+
+    return () => {
+      active = false;
+    };
+  }, [reloadCount]);
 
   // Controlled search input: the text always comes from this state
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,13 +148,43 @@ export default function HomeScreen() {
             walk across campus and little things that make your hostel room feel like home.
           </Text>
 
-          <View style={styles.categoryGrid}>
-            {categories.map((category) => (
-              <View key={category.id} style={styles.categoryCell}>
-                <CategoryCard category={category} onPress={handleCategoryPress} />
-              </View>
-            ))}
-          </View>
+          {loading ? (
+            <View style={styles.statusBox}>
+              <ActivityIndicator size="large" color="#4338CA" />
+              <Text style={styles.statusText}>Loading categories...</Text>
+            </View>
+          ) : error ? (
+            <View style={[styles.statusBox, styles.errorBox]}>
+              <Text style={styles.errorTitle}>Could not load categories</Text>
+              <Text style={styles.statusText}>{error}</Text>
+              {/* Retrying cannot fix a missing .env, so only offer it for request failures */}
+              {supabase && (
+                <Pressable
+                  style={styles.retryButton}
+                  onPress={() => setReloadCount((count) => count + 1)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Try loading categories again"
+                >
+                  <Text style={styles.retryText}>Try again</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : categoryList.length === 0 ? (
+            <View style={styles.statusBox}>
+              <Text style={styles.emptyTitle}>No categories yet</Text>
+              <Text style={styles.statusText}>
+                The campus store has not added any categories. Check back soon.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.categoryGrid}>
+              {categoryList.map((category) => (
+                <View key={category.id} style={styles.categoryCell}>
+                  <CategoryCard category={category} onPress={handleCategoryPress} />
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -250,5 +334,49 @@ const styles = StyleSheet.create({
   categoryCell: {
     width: '33.333%',
     paddingHorizontal: 6,
+  },
+
+  // LOADING / ERROR / EMPTY
+  statusBox: {
+    marginTop: 18,
+    padding: 20,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+  },
+  errorBox: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  statusText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#475569',
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  errorTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#B91C1C',
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#1E1B4B',
+  },
+  retryButton: {
+    marginTop: 14,
+    backgroundColor: '#4338CA',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
   },
 });

@@ -12,6 +12,7 @@ export default function CategoryScreen() {
   // The [id] in the file name becomes the "id" param
   const { id } = useLocalSearchParams<{ id: string }>();
 
+  // Assignment 9 checkpoint: still local data, but ids line up with the database ids from Home
   // find -> one category (or undefined). filter -> all products of that category (maybe [])
   const category = categories.find((item) => item.id === id);
   const categoryProducts = products.filter((product) => product.categoryId === id);
