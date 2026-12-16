@@ -1,93 +1,134 @@
 # CampusStore
 
-A campus essentials browsing app built with **Expo, React Native, TypeScript and Expo Router**. Students can look through stationery, midnight snacks, study gear, bottles and hostel room stuff, one category at a time.
+A campus essentials browsing app built with **Expo, React Native, TypeScript, Expo Router and Supabase**. Students can look through stationery, midnight snacks, study gear, bottles and hostel room stuff, one category at a time. The catalogue lives in a Supabase (PostgreSQL) database, so the campus shop can change it without a new app release.
 
-It is a browsing app only. There is no login, backend, cart or checkout. The ADD button just shows a "cart coming soon" alert.
+It is a read-only browsing app. There is no login, cart or checkout. The ADD button just shows a "cart coming soon" alert and writes nothing.
 
-| Home | Search preview | Category (FlatList) |
+| Home (live categories) | Category (live products) | Odd number of products |
 | --- | --- | --- |
-| ![Home](screenshots/01-home.png) | ![Search](screenshots/02-home-search.png) | ![Stationery](screenshots/03-category-stationery.png) |
+| ![Home](screenshots/assignment-10/00-home.png) | ![Stationery](screenshots/assignment-10/01-category-stationery.png) | ![Odd count](screenshots/assignment-10/02-category-odd-count.png) |
 
-| Valid but empty category | Invalid category id | Explore tab |
+| Valid but empty category | Invalid category id | Request failed |
 | --- | --- | --- |
-| ![Empty](screenshots/04-category-empty.png) | ![Not found](screenshots/05-category-not-found.png) | ![Explore](screenshots/06-explore.png) |
+| ![Empty](screenshots/assignment-10/04-category-empty.png) | ![Not found](screenshots/assignment-10/05-category-not-found.png) | ![Error](screenshots/assignment-10/06-category-error.png) |
 
-## Run it
+> The screenshots were taken in a test environment that could not reach placehold.co, so image boxes show the grey fallback background. On a phone with internet the placeholder images load.
 
-```bash
-npm install
-npx expo start
-```
+## Setup
 
-Scan the QR code with Expo Go, or press `a` for Android, `i` for iOS, `w` for web.
+1. **Database** (your own Supabase project). In the SQL Editor, run these in order:
+   1. `database/schema.sql`: tables, constraints, RLS
+   2. `database/seed.sql`: 5 categories, 18 products
+   3. Table Editor -> `category` -> Insert row: `Sports Corner` with image `https://placehold.co/300x300/FFEDD5/9A3412/png?text=Sports` (this is the manual insert, and it stays empty on purpose)
+   4. `database/permissions.sql`: read-only grants and SELECT policies
+   5. Dashboard -> Data API: make sure the `public` schema and the `category` and `products` tables are exposed
+2. **App**
 
-Type check:
+   ```bash
+   npm install
+   cp .env.example .env      # fill in project URL and PUBLISHABLE key
+   npx expo start -c
+   ```
 
-```bash
-npx tsc --noEmit
+   Scan the QR code with Expo Go, or press `a` for Android, `i` for iOS, `w` for web.
+
+3. **Checks**
+
+   ```bash
+   npx tsc --noEmit
+   ```
+
+   Then run `database/postman/campusstore.postman_collection.json` in Postman with your URL and publishable key.
+
+## Architecture
+
+```text
+React Native screens (Expo Router)
+  Home: category grid          Category [id]: product grid
+        │                               │
+        └──────── utils/supabase.ts ────┘   createClient(URL, publishable key)
+                        │ HTTPS (Data API)
+                 Supabase PostgREST
+                        │  grants: SELECT only
+                        │  RLS: all categories, products where is_available
+                 PostgreSQL: category 1 ──< many products
 ```
 
 ## Navigation flow
 
 ```text
 Root Stack (src/app/_layout.tsx)
-├── (tabs)  ← header hidden, native tab bar
-│   ├── Home     (index.tsx)    search + "Shop by Category" grid
+├── (tabs)  <- header hidden, native tab bar
+│   ├── Home     (index.tsx)    search preview + live "Shop by Category" grid
 │   └── Explore  (explore.tsx)  about CampusStore
 └── category/[id]               pushed on top of the tabs, shows a back button
 ```
 
-1. App opens on the **Home** tab.
+1. Home loads categories from Supabase and turns each numeric id into a string.
 2. Tapping a `CategoryCard` calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })`.
-3. `category/[id].tsx` reads the id with `useLocalSearchParams<{ id: string }>()`.
-4. `categories.find(...)` gets the category, `products.filter(...)` gets its products.
-5. Three outcomes:
-   - valid id with products → two-column `FlatList` of `ProductCard`s
-   - valid id with zero products (`sports`) → `ListEmptyComponent` ("Nothing here yet")
-   - unknown id (`/category/999`) → separate "Category not found" screen with a Back to Home button
-6. The header back arrow (or Back to Home) returns to the tabs. Tabs are not shown on the category screen because it lives in the root Stack.
+3. `category/[id].tsx` reads `id` with `useLocalSearchParams`, then runs two queries at once with `Promise.all`:
+   - `category` filtered with `.eq('id', id).maybeSingle()` (zero or one row)
+   - `products` filtered on the server with `.eq('category_id', id)`
+4. The screen shows one of five outcomes:
+   - loading
+   - request failed, with Try again
+   - "Category not found" for an id with no row, or an id that is not a number
+   - "Nothing here yet" for a real category with zero products
+   - the two-column `FlatList`
+5. Back (header arrow or "Back to Home") returns to the tabs.
 
 ## Folder structure
 
 ```text
+database/
+  schema.sql              tables, constraints, RLS (A6)
+  seed.sql                campus catalogue (A7)
+  queries.sql             SQL exercises (A7)
+  permissions.sql         grants + read policies (A8)
+  tests/constraint-tests.sql
+  postman/                collection + blank environment (A8)
+utils/
+  supabase.ts             Supabase client (null when .env is missing)
 src/
   app/
-    _layout.tsx          root Stack
+    _layout.tsx           root Stack
     (tabs)/
-      _layout.tsx        tab navigator (Home, Explore)
-      index.tsx          Home screen
-      explore.tsx        Explore screen
+      _layout.tsx         tab navigator (Home, Explore)
+      index.tsx           Home screen
+      explore.tsx         Explore screen
     category/
-      [id].tsx           one dynamic screen for every category
+      [id].tsx            one dynamic screen for every category
   components/
-    CategoryCard.tsx     reusable category tile
-    ProductCard.tsx      reusable product card with ADD
-    app-tabs.tsx         native tab bar (iOS / Android)
-    app-tabs.web.tsx     simple bottom tab bar for web
-  data/
-    categories.ts        Category type + 6 categories
-    products.ts          Product type + 12 products
-  constants/theme.ts     colors used by the native tab bar
-screenshots/             images used in this README
+    CategoryCard.tsx      reusable category tile
+    ProductCard.tsx       reusable product card with ADD
+    app-tabs.tsx          native tab bar (iOS / Android)
+    app-tabs.web.tsx      bottom tab bar for web
+  types/
+    category.ts           Category type + toCategory
+    product.ts            Product type + toProduct
+  constants/theme.ts      colors used by the native tab bar
+evidence/                 test output per assignment
+screenshots/              images used in this README
+.env.example              blank EXPO_PUBLIC_ placeholders
 ```
 
 ## TypeScript models
 
 ```ts
-// src/data/categories.ts
+// src/types/category.ts
 export type Category = {
-  id: string;
+  id: string;        // database bigint, stored as a string for routes
   name: string;
   image: string;
 };
 
-// src/data/products.ts
+// src/types/product.ts
 export type Product = {
   id: string;
-  categoryId: string; // points at Category.id
+  category_id: string; // points at Category.id
   name: string;
-  price: number;      // number in data, "₹" added in the UI
-  quantity: string;   // pack size, e.g. "Pack of 5"
+  price: number;       // numeric in the database, "₹" added in the UI
+  quantity: string;    // pack size, e.g. "Pack of 5"
   image: string;
 };
 ```
@@ -99,26 +140,11 @@ type CategoryCardProps = { category: Category; onPress: (category: Category) => 
 type ProductCardProps  = { product: Product;  onAdd: (product: Product) => void };
 ```
 
-Catalog: 6 categories, 12 products. Stationery 3, Midnight Snacks 3, Study Gear 2, Bottles & Flasks 2, Room Essentials 2, Sports Corner 0 (kept empty on purpose to show the empty state).
-
 ## Test scenarios
 
-| # | Steps | Expected |
-| --- | --- | --- |
-| 1 | Open the app | Home shows header (name, tagline, location row), search box and the category grid |
-| 2 | Type `gel pens` in search | ✕ clear button appears and "Searching for: gel pens" shows. Categories are not filtered |
-| 3 | Type only spaces | No preview (text is trimmed), ✕ is still visible |
-| 4 | Tap ✕ | Input clears, preview and ✕ disappear |
-| 5 | Tap each of the 6 categories | Each opens `category/<id>` with the correct header title |
-| 6 | Open Stationery | Header "Stationery · 3 items on campus", 2 cards per row, only stationery items |
-| 7 | Tap ADD on "Gel Pen Set for Exam Season" | Alert "Cart coming soon" naming that product and ₹120. Nothing else changes |
-| 8 | Open Sports Corner | "Nothing here yet" box (valid category, zero products) |
-| 9 | Open `/category/999` (web URL, or `npx uri-scheme open campusstore://category/999`) | Red "Category not found" screen, no crash |
-| 10 | Press back / Back to Home | Returns to Home with tabs visible |
-| 11 | Switch to Explore and back | Both tabs work and Home keeps its layout |
-| 12 | Run on a small phone | Text stays readable, Home scrolls, product names cut at 2 lines |
+Assignments 1 to 5 scenarios still apply (search preview, clear, tabs, back). The final end-to-end run is in `evidence/assignment-10/e2e-results.txt` (43/43 passed). A summary is in the Assignment 10 section below.
 
-> Note: `Alert.alert` does nothing in React Native Web, so test ADD on a phone or emulator.
+> `Alert.alert` does nothing in React Native Web, so the ADD alert has to be checked on a phone or emulator.
 
 ## Change summary per milestone
 
@@ -316,3 +342,45 @@ At this milestone the category screen still reads `src/data/categories.ts` and `
 | No `.env`: "Supabase is not configured" message, header and search still work | PASS |
 | Search preview trims, does not filter, clear resets | PASS |
 | Stationery opens `/category/1`, Sports Corner `/category/6` shows the empty state, `/category/999` shows not found | PASS |
+
+## Assignment 10: Live product catalogue
+
+### What changed
+
+- `Product` moved to `src/types/product.ts`. `categoryId` became `category_id` everywhere. `toProduct` turns the ids into strings and the price into a number.
+- `category/[id].tsx` asks Supabase for the category (`.eq('id', id).maybeSingle()`) and its products (`.eq('category_id', id)`) at the same time with `Promise.all`. The products are filtered by the server, not by a local `filter`.
+- The effect depends on `[id, reloadCount]`, so it fetches again when the route id changes or the user taps Try again. Each result is saved together with the id it was loaded for. Until a result for the current id arrives, the screen shows loading, so the previous category's products can never show under a new title. The `active` flag drops any late response from an older id.
+- Loading, request failure, "Category not found" and a valid empty category are four separate screens. An id that is not a whole number (for example `abc`) is treated as not found without making a request.
+- The grid is still a two-column `FlatList` with `keyExtractor`, a header with the real product count and a `ListEmptyComponent`. When the count is odd, one empty **layout cell** is added to the list the FlatList draws, so the last card keeps half the width. That cell is not a product, is never sent to the database and is not counted in the header.
+- `src/data/categories.ts` and `src/data/products.ts` were deleted. All categories and products now come from Supabase.
+- ADD is still only a product-specific "Cart coming soon" alert. There is no cart state, counter or storage.
+
+### Tests (`evidence/assignment-10/e2e-results.txt`, screenshots in `screenshots/assignment-10/`)
+
+All 43 checks passed against the database built from `database/*.sql`:
+
+| Scenario | Result |
+| --- | --- |
+| Each of the 6 categories shows exactly its own database products (4, 5, 3, 3, 3, 0) | PASS |
+| Header count matches the products and ignores the layout cell | PASS |
+| Odd counts (5 and 3): the last card stays in the left column at the same width, and no extra ADD button appears | PASS |
+| Sports Corner (real, zero products) shows "Nothing here yet" | PASS |
+| `/category/999`, `/category/0`, `/category/abc` show "Category not found" | PASS |
+| Slow request shows "Loading products..." | PASS |
+| Failed request shows its own error screen; Try again loads the products | PASS |
+| Switching `/category/1` to `/category/2` while 1 is still loading shows only category 2 | PASS |
+| Price changed in the database (₹120 to ₹135) shows after reopening | PASS |
+| New product inserted in the database appears (count 4 to 5) | PASS |
+| Product set to `is_available = false` disappears (RLS) | PASS |
+| Temporary empty category shows the empty state; after deleting it the same id shows not found | PASS |
+| Back after every category, Back to Home from a deep link, Home and Explore tabs, search preview and clear | PASS |
+| No `.env`: category screen shows the configuration error | PASS |
+| 320 px wide phone: still two columns, nothing off screen | PASS |
+| No JavaScript errors in the browser console | PASS |
+
+Other checks: `npx tsc --noEmit` passes, Expo's ESLint config reports no problems, and the web, Android and iOS bundles all build.
+
+### Known limitations
+
+- Product and category images are temporary placehold.co PNGs. If that host is slow or blocked, the image box shows its grey background, and the rest of the card still works.
+- `Alert.alert` is not supported on web, so the ADD alert can only be seen on a phone or emulator.

@@ -1,21 +1,99 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
-import { categories } from '@/data/categories';
-import { products, type Product } from '@/data/products';
+import { toCategory, type Category } from '@/types/category';
+import { toProduct, type Product } from '@/types/product';
+import { SUPABASE_NOT_CONFIGURED, supabase } from '../../../utils/supabase';
+
+// One cell of the two-column grid. product is null only for the layout spacer.
+type GridItem = { key: string; product: Product | null };
+
+type LoadResult = {
+  key: string;
+  category: Category | null;
+  products: Product[];
+  error: string;
+};
 
 export default function CategoryScreen() {
   const router = useRouter();
 
-  // The [id] in the file name becomes the "id" param
+  // The [id] in the file name becomes the "id" param (always a string)
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  // Assignment 9 checkpoint: still local data, but ids line up with the database ids from Home
-  // find -> one category (or undefined). filter -> all products of that category (maybe [])
-  const category = categories.find((item) => item.id === id);
-  const categoryProducts = products.filter((product) => product.categoryId === id);
+  const [reloadCount, setReloadCount] = useState(0);
+  // Every result remembers which route id + retry it was loaded for
+  const [result, setResult] = useState<LoadResult | null>(null);
+
+  // While the latest result belongs to a different id (or an older retry) we are loading.
+  // This also hides the previous category's data the moment the route id changes.
+  const requestKey = `${id}|${reloadCount}`;
+  const isCurrent = result?.key === requestKey;
+  const loading = !isCurrent;
+  const category = isCurrent ? result.category : null;
+  const categoryProducts = isCurrent ? result.products : [];
+  const error = isCurrent ? result.error : '';
+
+  useEffect(() => {
+    let active = true;
+    const key = `${id}|${reloadCount}`;
+
+    async function loadCategory() {
+      if (!supabase) {
+        setResult({ key, category: null, products: [], error: SUPABASE_NOT_CONFIGURED });
+        return;
+      }
+
+      // Database ids are whole numbers. Anything else cannot exist, so skip the request.
+      if (!id || !/^\d+$/.test(id)) {
+        setResult({ key, category: null, products: [], error: '' });
+        return;
+      }
+
+      // The two queries do not depend on each other, so run them at the same time
+      const [categoryResult, productResult] = await Promise.all([
+        supabase.from('category').select('id,name,image').eq('id', id).maybeSingle(),
+        supabase
+          .from('products')
+          .select('id,name,image,category_id,quantity,price')
+          .eq('category_id', id)
+          .order('id', { ascending: true }),
+      ]);
+
+      // A newer route id (or unmount) has taken over; ignore this response
+      if (!active) return;
+
+      if (categoryResult.error) {
+        setResult({ key, category: null, products: [], error: `Category: ${categoryResult.error.message}` });
+      } else if (productResult.error) {
+        setResult({ key, category: null, products: [], error: `Products: ${productResult.error.message}` });
+      } else {
+        setResult({
+          key,
+          category: categoryResult.data ? toCategory(categoryResult.data) : null,
+          products: (productResult.data ?? []).map(toProduct),
+          error: '',
+        });
+      }
+    }
+
+    loadCategory();
+
+    return () => {
+      active = false;
+    };
+  }, [id, reloadCount]);
 
   const handleAdd = (product: Product) => {
     Alert.alert(
@@ -33,38 +111,88 @@ export default function CategoryScreen() {
     }
   };
 
-  // 1) INVALID ID: the category itself does not exist
-  if (!category) {
+  // Pad only the UI list: an odd count gets one invisible cell so the last card keeps its width.
+  // The spacer is never a product and is not counted in the header.
+  const gridItems: GridItem[] = categoryProducts.map((product) => ({
+    key: `product-${product.id}`,
+    product,
+  }));
+  if (gridItems.length % 2 !== 0) {
+    gridItems.push({ key: 'layout-spacer', product: null });
+  }
+
+  // 1) LOADING
+  if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
         <Stack.Screen options={{ title: 'Category' }} />
-        <View style={styles.notFound}>
-          <Text style={styles.notFoundEmoji}>🔎</Text>
-          <Text style={styles.notFoundTitle}>Category not found</Text>
-          <Text style={styles.notFoundText}>
-            There is no CampusStore category with ID "{id ?? 'unknown'}". It may have been
-            removed or the link is wrong.
-          </Text>
-          <Pressable style={styles.backButton} onPress={goHome} accessibilityRole="button">
-            <Text style={styles.backButtonText}>Back to Home</Text>
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color="#4338CA" />
+          <Text style={styles.statusText}>Loading products...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // 2) REQUEST FAILED (different from "not found" and from "no products")
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <Stack.Screen options={{ title: 'Category' }} />
+        <View style={styles.centered}>
+          <Text style={styles.statusEmoji}>⚠️</Text>
+          <Text style={styles.errorTitle}>Could not load this category</Text>
+          <Text style={styles.statusText}>{error}</Text>
+          {supabase && (
+            <Pressable
+              style={styles.primaryButton}
+              onPress={() => setReloadCount((count) => count + 1)}
+              accessibilityRole="button"
+              accessibilityLabel="Try loading this category again"
+            >
+              <Text style={styles.primaryButtonText}>Try again</Text>
+            </Pressable>
+          )}
+          <Pressable style={styles.secondaryButton} onPress={goHome} accessibilityRole="button">
+            <Text style={styles.secondaryButtonText}>Back to Home</Text>
           </Pressable>
         </View>
       </SafeAreaView>
     );
   }
 
-  // 2) VALID ID: show the catalog (ListEmptyComponent covers a category with zero products)
+  // 3) INVALID ID: the category itself does not exist
+  if (!category) {
+    return (
+      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <Stack.Screen options={{ title: 'Category' }} />
+        <View style={styles.centered}>
+          <Text style={styles.statusEmoji}>🔎</Text>
+          <Text style={styles.notFoundTitle}>Category not found</Text>
+          <Text style={styles.statusText}>
+            There is no CampusStore category with ID {`"${id ?? 'unknown'}"`}. It may have
+            been removed or the link is wrong.
+          </Text>
+          <Pressable style={styles.primaryButton} onPress={goHome} accessibilityRole="button">
+            <Text style={styles.primaryButtonText}>Back to Home</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // 4) VALID ID: the catalog (ListEmptyComponent covers a category with zero products)
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
       <FlatList
-        data={categoryProducts}
-        keyExtractor={(item) => item.id}
+        data={gridItems}
+        keyExtractor={(item) => item.key}
         numColumns={2}
         renderItem={({ item }) => (
           <View style={styles.cell}>
-            <ProductCard product={item} onAdd={handleAdd} />
+            {item.product && <ProductCard product={item.product} onAdd={handleAdd} />}
           </View>
         )}
         columnWrapperStyle={styles.row}
@@ -109,8 +237,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   cell: {
-    flex: 1,
-    maxWidth: '50%', // a single card in the last row should not stretch to full width
+    flex: 1, // every cell, including the spacer, takes exactly half the row
     paddingHorizontal: 6,
   },
   listHeader: {
@@ -157,15 +284,28 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  // INVALID ID
-  notFound: {
+  // LOADING / ERROR / NOT FOUND
+  centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-  notFoundEmoji: {
+  statusEmoji: {
     fontSize: 44,
+  },
+  statusText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#475569',
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  errorTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#B45309',
+    marginTop: 10,
   },
   notFoundTitle: {
     fontSize: 22,
@@ -173,22 +313,25 @@ const styles = StyleSheet.create({
     color: '#B91C1C',
     marginTop: 10,
   },
-  notFoundText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#475569',
-    textAlign: 'center',
-    marginTop: 6,
-  },
-  backButton: {
+  primaryButton: {
     marginTop: 20,
     backgroundColor: '#4338CA',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 10,
   },
-  backButtonText: {
+  primaryButtonText: {
     color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  secondaryButton: {
+    marginTop: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  secondaryButtonText: {
+    color: '#4338CA',
     fontWeight: '700',
     fontSize: 15,
   },

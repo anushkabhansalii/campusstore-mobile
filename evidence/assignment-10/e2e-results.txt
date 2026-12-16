@@ -1,0 +1,44 @@
+PASS Stationery (id 1) shows only its 4 DB products
+PASS Stationery header count says "4 items on" (spacer not counted)
+PASS Prices render with ₹ from numeric DB value
+PASS Midnight Snacks (id 2) shows only its 5 DB products
+PASS Midnight Snacks header count says "5 items on" (spacer not counted)
+PASS Midnight Snacks odd count: last card stays in the left column with equal width
+PASS Midnight Snacks spacer adds no extra ADD button
+PASS Study Gear (id 3) shows only its 3 DB products
+PASS Study Gear header count says "3 items on" (spacer not counted)
+PASS Study Gear odd count: last card stays in the left column with equal width
+PASS Study Gear spacer adds no extra ADD button
+PASS Bottles & Flasks (id 4) shows only its 3 DB products
+PASS Bottles & Flasks header count says "3 items on" (spacer not counted)
+PASS Bottles & Flasks odd count: last card stays in the left column with equal width
+PASS Bottles & Flasks spacer adds no extra ADD button
+PASS Room Essentials (id 5) shows only its 3 DB products
+PASS Room Essentials header count says "3 items on" (spacer not counted)
+PASS Room Essentials odd count: last card stays in the left column with equal width
+PASS Room Essentials spacer adds no extra ADD button
+PASS Sports Corner (id 6) shows only its 0 DB products
+PASS Sports Corner header count says "0 items on" (spacer not counted)
+PASS Sports Corner shows the valid-empty message
+PASS Back returns to Home after every category
+PASS /category/999 shows Category not found
+PASS /category/0 shows Category not found
+PASS /category/abc shows Category not found
+PASS Back to Home from a deep link works
+PASS Loading state shown while products load
+PASS Request failure shows error, not "not found" or "empty"
+PASS Try again loads the products
+PASS Switching /category/1 -> /category/2 mid-load shows only category 2 (stale response ignored)
+PASS Updated price (₹135) shows after reopening
+PASS Newly inserted product appears (5 items)
+PASS Unavailable product is hidden by RLS (4 snacks shown)
+PASS Temporary category with zero products shows empty state
+PASS Same id after deleting the category shows not found
+PASS Home search preview still works
+PASS Clear still works
+PASS Explore tab opens
+PASS Home tab returns
+PASS Category screen without .env shows config error
+PASS 320px phone: still two columns, ADD buttons inside the screen
+PASS No page JS errors (incl. hydration) []
+43 / 43 passed
