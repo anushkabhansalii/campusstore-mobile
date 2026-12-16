@@ -156,3 +156,49 @@ Each milestone is a commit with a tag (`assignment-1` to `assignment-5`).
 - Invalid ids return early with a separate "Category not found" view, so empty and invalid look different.
 - Web tab bar simplified to Home / Explore at the bottom, unused starter template files removed.
 - README now covers navigation flow, folder tree, models, test scenarios and screenshots.
+
+---
+
+# Week 3: Supabase backend and live catalogue
+
+## Assignment 6: Database schema
+
+The catalogue now lives in two PostgreSQL tables on Supabase.
+
+```text
+category (1) ──────< (many) products
+  id          bigint PK, identity           id           bigint PK, identity
+  name        text, NOT NULL, UNIQUE        category_id  bigint, NOT NULL, FK -> category.id
+  image       text, NOT NULL                name         text, NOT NULL
+  created_at  timestamptz, default now()    quantity     text, NOT NULL   (pack size, e.g. "Pack of 5")
+                                            price        numeric(10,2), NOT NULL, CHECK price >= 0
+                                            image        text, NOT NULL
+                                            stock        integer, default 0, CHECK stock >= 0
+                                            is_available boolean, default true
+                                            created_at   timestamptz, default now()
+```
+
+- One category has many products, and every product belongs to exactly one category through `products.category_id -> category.id`.
+- `ON DELETE RESTRICT` stops a category from being deleted while products still point at it, so there are never orphaned products.
+- `quantity` is the pack size shown in the app. `stock` is how many units the shop has. They are different things.
+- RLS is enabled on both tables from the start. Read policies come in Assignment 8 and there are no write policies.
+
+Files:
+
+| File | What it does |
+| --- | --- |
+| `database/schema.sql` | Creates both tables, constraints, index and enables RLS. Run once on a fresh project. |
+| `database/tests/constraint-tests.sql` | Tries to insert bad data inside a transaction that is rolled back. Each rejection prints `PASS`. |
+
+Constraint test results (`evidence/assignment-6/constraint-tests-output.txt`):
+
+| Test | Result |
+| --- | --- |
+| New category gets a generated id | PASS |
+| Duplicate category name | rejected (unique) |
+| Category without image | rejected (not null) |
+| Negative price / negative stock | rejected (check) |
+| Product with `category_id = 999999` | rejected (foreign key) |
+| Product with no category | rejected (not null) |
+| Deleting a category that still has products | blocked (restrict) |
+| Omitted stock / is_available / created_at | defaults applied |

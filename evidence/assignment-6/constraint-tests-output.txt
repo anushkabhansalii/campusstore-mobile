@@ -1,0 +1,20 @@
+BEGIN
+psql:tests/constraint-tests.sql:16: NOTICE:  PASS generated id 1
+DO
+psql:tests/constraint-tests.sql:23: NOTICE:  PASS duplicate category name rejected
+DO
+psql:tests/constraint-tests.sql:30: NOTICE:  PASS null category image rejected
+DO
+psql:tests/constraint-tests.sql:38: NOTICE:  PASS negative price rejected
+DO
+psql:tests/constraint-tests.sql:46: NOTICE:  PASS negative stock rejected
+DO
+psql:tests/constraint-tests.sql:54: NOTICE:  PASS invalid category_id rejected
+DO
+psql:tests/constraint-tests.sql:62: NOTICE:  PASS null category_id rejected
+DO
+psql:tests/constraint-tests.sql:71: NOTICE:  PASS referenced category delete blocked
+DO
+psql:tests/constraint-tests.sql:84: NOTICE:  PASS defaults stock=0, is_available=true, created_at set
+DO
+ROLLBACK
