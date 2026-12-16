@@ -232,3 +232,45 @@ Catalogue: **6 categories, 18 products**.
 | 5 | Products joined to category names | 18 rows with category name |
 | 6 | Count per category with `LEFT JOIN` | 4, 5, 3, 3, 3 and **0** for Sports Corner |
 | 7 | Update one image with a targeted `WHERE`, then check | `UPDATE 1`, only Leak-proof Chai Flask changed |
+
+## Assignment 8: Read-only Data API
+
+The catalogue is public to read and nobody can change it from the app.
+
+### Keys
+
+| Key | Where it goes | Why |
+| --- | --- | --- |
+| Project URL | app `.env`, Postman environment | Just the address of the API |
+| Publishable key (`sb_publishable_...`) | app `.env`, Postman `apikey` header | Meant to be public. It only identifies the project; grants and RLS decide what it can do |
+| Database password | nowhere in this repo | Gives direct full database access |
+| Secret / service-role key | nowhere in this repo | Skips RLS completely. Anyone who unzips the app bundle could read it |
+
+### Three layers of access
+
+1. **Table exposure** (Dashboard -> Data API): is the table reachable through the REST API at all? `category` and `products` in the `public` schema are exposed.
+2. **Grants** (`GRANT` / `REVOKE`): which operations a role may run on the table. `anon` and `authenticated` get `SELECT` only. `INSERT`, `UPDATE` and `DELETE` are revoked, so writes fail with a `42501 permission denied` error.
+3. **Row policies** (RLS): which rows a role can see. Every category is visible. Products are visible only when `is_available = true`. There are no write policies.
+
+`database/permissions.sql` applies all of this and then prints the actual grants and policies so they can be checked (`evidence/assignment-8/grants-and-policies.txt`). It drops each policy before creating it, so running it twice never leaves duplicate policies.
+
+Why both grants and RLS: Supabase used to grant `ALL` on new public tables to `anon`. With only RLS, a guest `PATCH` returns `[]` and quietly changes nothing. With the `REVOKE`, the same request is refused outright. Both runs are in `evidence/assignment-8/availability-and-revoke-control.txt`.
+
+### Postman
+
+Import `database/postman/campusstore.postman_collection.json` and `campusstore.postman_environment.example.json`, then fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` locally. Do not save real values back into the repo.
+
+| # | Request | Expected |
+| --- | --- | --- |
+| 1 | `GET /rest/v1/category?select=id,name,image&order=id.asc` | 200, all categories |
+| 2 | `GET /rest/v1/products?select=...&order=id.asc` | 200, all available products, numeric prices |
+| 3 | `GET /rest/v1/products?category_id=eq.<Stationery id>` | 200, only Stationery products (id is read from request 1, not hardcoded) |
+| 4 | `GET /rest/v1/products?price=lt.100&order=price.asc` | 200, all below 100, ascending |
+| 5 | `PATCH /rest/v1/products?id=eq.<id>` with the same price (no-op) | 401, code `42501` |
+| 6 | `GET` that product again | price unchanged |
+| 7 | `POST /rest/v1/products` | 401, denied |
+| 8 | `DELETE /rest/v1/products?id=eq.<id>` | 401, denied |
+
+The collection has 19 test assertions; the run output is in `evidence/assignment-8/postman-run.txt` (key redacted).
+
+**is_available check:** set `Cold Coffee Can` to `is_available = false` in Table Editor, it disappears from the public GET, then set it back to `true` and it returns.

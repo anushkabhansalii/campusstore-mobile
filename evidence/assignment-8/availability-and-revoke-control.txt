@@ -1,0 +1,9 @@
+## is_available demo (admin toggles in Table Editor; guest reads via API)
+guest sees Cold Coffee before: [{"name": "Cold Coffee Can"}]
+guest sees Cold Coffee while disabled: []
+guest sees Cold Coffee after restore: [{"name": "Cold Coffee Can"}]
+
+## Control: same guest PATCH with Supabase-style default grants (before permissions.sql)
+PATCH response: []
+(RLS has no UPDATE policy, so 0 rows change silently. The REVOKE turns this into an explicit permission error.)
+after re-applying permissions.sql: {"code": "42501", "message": "permission denied for table products", "details": null, "hint": null}

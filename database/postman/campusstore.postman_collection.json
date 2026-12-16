@@ -1,0 +1,253 @@
+{
+  "info": {
+    "name": "CampusStore Data API",
+    "description": "Read-only catalogue checks with the publishable key. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in the environment. Never use a secret or service-role key here.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. GET all categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": "{{SUPABASE_URL}}/rest/v1/category?select=id,name,image&order=id.asc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test('returns at least 5 categories', () => pm.expect(rows.length).to.be.at.least(5));",
+              "pm.test('rows have id, name, image', () => rows.forEach(r => pm.expect(r).to.have.all.keys('id','name','image')));",
+              "const stationery = rows.find(r => r.name === 'Stationery');",
+              "pm.test('Stationery exists', () => pm.expect(stationery).to.exist);",
+              "pm.collectionVariables.set('stationery_id', stationery.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. GET all products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,category_id,quantity,price,image&order=id.asc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test('returns at least 15 products', () => pm.expect(rows.length).to.be.at.least(15));",
+              "pm.test('price is a number', () => rows.forEach(r => pm.expect(r.price).to.be.a('number')));",
+              "const flask = rows.find(r => r.name === 'Leak-proof Chai Flask');",
+              "pm.collectionVariables.set('test_product_id', flask.id);",
+              "pm.collectionVariables.set('test_product_price', flask.price);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. GET products in Stationery (filter by actual category id)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,category_id,price&category_id=eq.{{stationery_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "const id = Number(pm.collectionVariables.get('stationery_id'));",
+              "pm.test('at least 2 products', () => pm.expect(rows.length).to.be.at.least(2));",
+              "pm.test('every row belongs to Stationery', () => rows.forEach(r => pm.expect(r.category_id).to.eql(id)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. GET products under 100, cheapest first",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test('all prices below 100', () => rows.forEach(r => pm.expect(r.price).to.be.below(100)));",
+              "pm.test('sorted ascending', () => rows.forEach((r, i) => i && pm.expect(r.price).to.be.at.least(rows[i-1].price)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. PATCH price with guest key (must be denied)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{SUPABASE_URL}}/rest/v1/products?id=eq.{{test_product_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": {{test_product_price}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('write denied (401/403)', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));",
+              "pm.test('permission error code 42501', () => pm.expect(pm.response.json().code).to.eql('42501'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. GET same product, price unchanged",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&id=eq.{{test_product_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const row = pm.response.json()[0];",
+              "pm.test('price unchanged', () => pm.expect(row.price).to.eql(Number(pm.collectionVariables.get('test_product_price'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. POST new product with guest key (must be denied)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{SUPABASE_URL}}/rest/v1/products",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Guest Test Pen\", \"category_id\": {{stationery_id}}, \"quantity\": \"1 unit\", \"price\": 1, \"image\": \"https://placehold.co/300x300/png?text=Test\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('insert denied (401/403)', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. DELETE product with guest key (must be denied)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": "{{SUPABASE_URL}}/rest/v1/products?id=eq.{{test_product_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('delete denied (401/403)', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "stationery_id",
+      "value": ""
+    },
+    {
+      "key": "test_product_id",
+      "value": ""
+    },
+    {
+      "key": "test_product_price",
+      "value": ""
+    }
+  ]
+}
