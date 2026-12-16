@@ -1,0 +1,156 @@
+SELECT id, name, image FROM public.category ORDER BY id;
+ id |       name       |                              image                              
+----+------------------+-----------------------------------------------------------------
+  1 | Stationery       | https://placehold.co/300x300/E0E7FF/3730A3/png?text=Stationery
+  2 | Midnight Snacks  | https://placehold.co/300x300/FEF3C7/92400E/png?text=Snacks
+  3 | Study Gear       | https://placehold.co/300x300/DCFCE7/166534/png?text=Study+Gear
+  4 | Bottles & Flasks | https://placehold.co/300x300/CFFAFE/155E75/png?text=Bottles
+  5 | Room Essentials  | https://placehold.co/300x300/FCE7F3/9D174D/png?text=Hostel+Room
+  6 | Sports Corner    | https://placehold.co/300x300/FFEDD5/9A3412/png?text=Sports
+(6 rows)
+
+SELECT id, name, category_id, quantity, price FROM public.products ORDER BY id;
+ id |                name                 | category_id |  quantity  | price  
+----+-------------------------------------+-------------+------------+--------
+  1 | Sticky Notes Cube                   |           1 | 400 sheets |  65.00
+  2 | Pastel Highlighters                 |           1 | Pack of 6  | 150.00
+  3 | Gel Pen Set for Exam Season         |           1 | Pack of 5  | 120.00
+  4 | Spiral Lecture Notebook (Ruled, A5) |           1 | 200 pages  |  85.00
+  5 | Dark Chocolate Bar                  |           2 | 55 g       |  75.00
+  6 | Masala Makhana                      |           2 | 60 g       |  99.00
+  7 | Cold Coffee Can                     |           2 | 180 ml     |  60.00
+  8 | Roasted Peanut Chikki Bar           |           2 | 40 g       |  25.00
+  9 | Instant Masala Noodles              |           2 | 70 g       |  14.00
+ 10 | Laptop Sleeve (14 inch)             |           3 | 1 unit     | 449.00
+ 11 | Clip-on LED Study Lamp              |           3 | 1 unit     | 399.00
+ 12 | Scientific Calculator               |           3 | 1 unit     | 950.00
+ 13 | Collapsible Silicone Bottle         |           4 | 500 ml     | 249.00
+ 14 | Leak-proof Chai Flask               |           4 | 350 ml     | 299.00
+ 15 | Steel Insulated Water Bottle        |           4 | 750 ml     | 549.00
+ 16 | Mini Desk Organiser                 |           5 | 1 unit     | 179.00
+ 17 | Foldable Laundry Basket             |           5 | 1 unit     | 249.00
+ 18 | Fairy Lights for Hostel Room        |           5 | 5 m        | 199.00
+(18 rows)
+
+SELECT id, name, quantity, price
+FROM public.products
+WHERE category_id = (SELECT id FROM public.category WHERE name = 'Stationery')
+ORDER BY id;
+ id |                name                 |  quantity  | price  
+----+-------------------------------------+------------+--------
+  1 | Sticky Notes Cube                   | 400 sheets |  65.00
+  2 | Pastel Highlighters                 | Pack of 6  | 150.00
+  3 | Gel Pen Set for Exam Season         | Pack of 5  | 120.00
+  4 | Spiral Lecture Notebook (Ruled, A5) | 200 pages  |  85.00
+(4 rows)
+
+SELECT id, name, price
+FROM public.products
+WHERE name ILIKE '%bottle%'
+ORDER BY id;
+ id |             name             | price  
+----+------------------------------+--------
+ 13 | Collapsible Silicone Bottle  | 249.00
+ 15 | Steel Insulated Water Bottle | 549.00
+(2 rows)
+
+SELECT id, name, price
+FROM public.products
+WHERE price < 100
+ORDER BY price ASC;
+ id |                name                 | price 
+----+-------------------------------------+-------
+  9 | Instant Masala Noodles              | 14.00
+  8 | Roasted Peanut Chikki Bar           | 25.00
+  7 | Cold Coffee Can                     | 60.00
+  1 | Sticky Notes Cube                   | 65.00
+  5 | Dark Chocolate Bar                  | 75.00
+  4 | Spiral Lecture Notebook (Ruled, A5) | 85.00
+  6 | Masala Makhana                      | 99.00
+(7 rows)
+
+SELECT id, name, price
+FROM public.products
+ORDER BY price ASC, id ASC;
+ id |                name                 | price  
+----+-------------------------------------+--------
+  9 | Instant Masala Noodles              |  14.00
+  8 | Roasted Peanut Chikki Bar           |  25.00
+  7 | Cold Coffee Can                     |  60.00
+  1 | Sticky Notes Cube                   |  65.00
+  5 | Dark Chocolate Bar                  |  75.00
+  4 | Spiral Lecture Notebook (Ruled, A5) |  85.00
+  6 | Masala Makhana                      |  99.00
+  3 | Gel Pen Set for Exam Season         | 120.00
+  2 | Pastel Highlighters                 | 150.00
+ 16 | Mini Desk Organiser                 | 179.00
+ 18 | Fairy Lights for Hostel Room        | 199.00
+ 13 | Collapsible Silicone Bottle         | 249.00
+ 17 | Foldable Laundry Basket             | 249.00
+ 14 | Leak-proof Chai Flask               | 299.00
+ 11 | Clip-on LED Study Lamp              | 399.00
+ 10 | Laptop Sleeve (14 inch)             | 449.00
+ 15 | Steel Insulated Water Bottle        | 549.00
+ 12 | Scientific Calculator               | 950.00
+(18 rows)
+
+SELECT p.id, p.name AS product, c.name AS category, p.price
+FROM public.products AS p
+JOIN public.category AS c ON c.id = p.category_id
+ORDER BY c.name, p.name;
+ id |               product               |     category     | price  
+----+-------------------------------------+------------------+--------
+ 13 | Collapsible Silicone Bottle         | Bottles & Flasks | 249.00
+ 14 | Leak-proof Chai Flask               | Bottles & Flasks | 299.00
+ 15 | Steel Insulated Water Bottle        | Bottles & Flasks | 549.00
+  7 | Cold Coffee Can                     | Midnight Snacks  |  60.00
+  5 | Dark Chocolate Bar                  | Midnight Snacks  |  75.00
+  9 | Instant Masala Noodles              | Midnight Snacks  |  14.00
+  6 | Masala Makhana                      | Midnight Snacks  |  99.00
+  8 | Roasted Peanut Chikki Bar           | Midnight Snacks  |  25.00
+ 18 | Fairy Lights for Hostel Room        | Room Essentials  | 199.00
+ 17 | Foldable Laundry Basket             | Room Essentials  | 249.00
+ 16 | Mini Desk Organiser                 | Room Essentials  | 179.00
+  3 | Gel Pen Set for Exam Season         | Stationery       | 120.00
+  2 | Pastel Highlighters                 | Stationery       | 150.00
+  4 | Spiral Lecture Notebook (Ruled, A5) | Stationery       |  85.00
+  1 | Sticky Notes Cube                   | Stationery       |  65.00
+ 11 | Clip-on LED Study Lamp              | Study Gear       | 399.00
+ 10 | Laptop Sleeve (14 inch)             | Study Gear       | 449.00
+ 12 | Scientific Calculator               | Study Gear       | 950.00
+(18 rows)
+
+SELECT c.id, c.name, COUNT(p.id) AS total_products
+FROM public.category AS c
+LEFT JOIN public.products AS p ON p.category_id = c.id
+GROUP BY c.id, c.name
+ORDER BY c.id;
+ id |       name       | total_products 
+----+------------------+----------------
+  1 | Stationery       |              4
+  2 | Midnight Snacks  |              5
+  3 | Study Gear       |              3
+  4 | Bottles & Flasks |              3
+  5 | Room Essentials  |              3
+  6 | Sports Corner    |              0
+(6 rows)
+
+UPDATE public.products
+SET image = 'https://placehold.co/300x300/CFFAFE/155E75/png?text=Chai+Flask+v2'
+WHERE name = 'Leak-proof Chai Flask'
+  AND category_id = (SELECT id FROM public.category WHERE name = 'Bottles & Flasks')
+RETURNING id, name, image;
+ id |         name          |                               image                               
+----+-----------------------+-------------------------------------------------------------------
+ 14 | Leak-proof Chai Flask | https://placehold.co/300x300/CFFAFE/155E75/png?text=Chai+Flask+v2
+(1 row)
+
+UPDATE 1
+SELECT id, name, image
+FROM public.products
+WHERE name = 'Leak-proof Chai Flask';
+ id |         name          |                               image                               
+----+-----------------------+-------------------------------------------------------------------
+ 14 | Leak-proof Chai Flask | https://placehold.co/300x300/CFFAFE/155E75/png?text=Chai+Flask+v2
+(1 row)
+

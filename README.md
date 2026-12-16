@@ -202,3 +202,33 @@ Constraint test results (`evidence/assignment-6/constraint-tests-output.txt`):
 | Product with no category | rejected (not null) |
 | Deleting a category that still has products | blocked (restrict) |
 | Omitted stock / is_available / created_at | defaults applied |
+
+## Assignment 7: Seed data and SQL queries
+
+Catalogue: **6 categories, 18 products**.
+
+| Category | Products | How it was added |
+| --- | --- | --- |
+| Stationery | 4 | `seed.sql` |
+| Midnight Snacks | 5 (odd count, used to test the last grid row) | `seed.sql` |
+| Study Gear | 3 | `seed.sql` |
+| Bottles & Flasks | 3 | `seed.sql` |
+| Room Essentials | 3 | `seed.sql` |
+| Sports Corner | 0 (kept empty to test the empty state) | added by hand in Table Editor |
+
+- `database/seed.sql` inserts 5 categories and 18 products in one batch. Product rows look up their category id by name with a JOIN, so nothing assumes ids are 1, 2, 3.
+- Re-running the seed adds nothing: categories use `ON CONFLICT (name) DO NOTHING` and products skip any name that already exists in that category (`evidence/assignment-7/seed-rerun-output.txt`).
+- **Manual insert:** Table Editor -> `category` -> Insert row -> name `Sports Corner`, image `https://placehold.co/300x300/FFEDD5/9A3412/png?text=Sports`. Leave id and created_at empty. This row is not in `seed.sql`, so the two methods never duplicate each other.
+- Prices are plain numbers and quantity is a pack size. Images are **temporary** placehold.co PNG placeholders until real photos are available.
+
+`database/queries.sql` answers the exercise questions (output in `evidence/assignment-7/queries-output.txt`):
+
+| # | Question | Result on the seeded data |
+| --- | --- | --- |
+| 1 | All categories and all products | 6 categories, 18 products |
+| 2 | Products in Stationery | 4 rows |
+| 3 | Name contains "bottle" (any case, `ILIKE`) | Steel Insulated Water Bottle, Collapsible Silicone Bottle |
+| 4 | Under ₹100, and all products cheapest first | 7 rows under ₹100 starting at Instant Masala Noodles ₹14 |
+| 5 | Products joined to category names | 18 rows with category name |
+| 6 | Count per category with `LEFT JOIN` | 4, 5, 3, 3, 3 and **0** for Sports Corner |
+| 7 | Update one image with a targeted `WHERE`, then check | `UPDATE 1`, only Leak-proof Chai Flask changed |

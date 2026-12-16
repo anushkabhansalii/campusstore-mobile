@@ -1,0 +1,13 @@
+-- Re-running seed.sql on an already seeded database (no duplicates expected)
+INSERT 0 0
+INSERT 0 0
+ categories 
+------------
+          6
+(1 row)
+
+ products 
+----------
+       18
+(1 row)
+
