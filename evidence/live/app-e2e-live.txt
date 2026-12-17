@@ -1,0 +1,25 @@
+PASS Home shows live categories in id order (6)
+PASS Stationery (id 1) shows exactly its 4 live products
+PASS Stationery header says 4 items
+PASS Midnight Snacks (id 2) shows exactly its 5 live products
+PASS Midnight Snacks header says 5 items
+PASS Midnight Snacks odd count keeps last card in left column
+PASS Study Gear (id 3) shows exactly its 3 live products
+PASS Study Gear header says 3 items
+PASS Study Gear odd count keeps last card in left column
+PASS Bottles & Flasks (id 4) shows exactly its 3 live products
+PASS Bottles & Flasks header says 3 items
+PASS Bottles & Flasks odd count keeps last card in left column
+PASS Room Essentials (id 5) shows exactly its 3 live products
+PASS Room Essentials header says 3 items
+PASS Room Essentials odd count keeps last card in left column
+PASS Sports Corner (id 6) shows exactly its 0 live products
+PASS Sports Corner header says 0 items
+PASS Empty category shows "Nothing here yet"
+PASS /category/999 shows Category not found
+PASS /category/abc shows Category not found
+PASS Back to Home works from a deep link
+PASS Search preview still works
+PASS Clear still works
+PASS No JavaScript errors []
+24 / 24 passed

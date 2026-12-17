@@ -6,13 +6,13 @@ It is a read-only browsing app. There is no login, cart or checkout. The ADD but
 
 | Home (live categories) | Category (live products) | Odd number of products |
 | --- | --- | --- |
-| ![Home](screenshots/assignment-10/00-home.png) | ![Stationery](screenshots/assignment-10/01-category-stationery.png) | ![Odd count](screenshots/assignment-10/02-category-odd-count.png) |
+| ![Home](screenshots/live/01-home-live.png) | ![Stationery](screenshots/live/02-category-stationery-live.png) | ![Odd count](screenshots/live/03-category-odd-live.png) |
 
 | Valid but empty category | Invalid category id | Request failed |
 | --- | --- | --- |
-| ![Empty](screenshots/assignment-10/04-category-empty.png) | ![Not found](screenshots/assignment-10/05-category-not-found.png) | ![Error](screenshots/assignment-10/06-category-error.png) |
+| ![Empty](screenshots/live/04-category-empty-live.png) | ![Not found](screenshots/live/05-not-found-live.png) | ![Error](screenshots/assignment-10/06-category-error.png) |
 
-> The screenshots were taken in a test environment that could not reach placehold.co, so image boxes show the grey fallback background. On a phone with internet the placeholder images load.
+The first five screenshots come from the live Supabase project. The request-failed screen was captured with a simulated server error, because a real outage cannot be triggered on demand.
 
 ## Setup
 
@@ -384,3 +384,17 @@ Other checks: `npx tsc --noEmit` passes, Expo's ESLint config reports no problem
 
 - Product and category images are temporary placehold.co PNGs. If that host is slow or blocked, the image box shows its grey background, and the rest of the card still works.
 - `Alert.alert` is not supported on web, so the ADD alert can only be seen on a phone or emulator.
+
+## Live verification on the Supabase project
+
+After the database files were run on the real project (schema, seed, manual Sports Corner row, permissions):
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Manual Table Editor insert (Sports Corner, id 6) | done | `screenshots/assignment-7/manual-insert-form.png`, `manual-insert-result.png` |
+| Seed loaded 18 products | done | `screenshots/assignment-7/seed-products-count.png` |
+| Read policies: 2 SELECT policies for anon + authenticated, products limited to `is_available = true` | done | `screenshots/assignment-8/policies-live.png` |
+| Postman collection against the live Data API | 19/19 assertions passed, PATCH / POST / DELETE all `401` with `42501` | `evidence/live/postman-run-live.txt` |
+| App (web build) against the live project: Home, all 6 categories, product lists match the API, odd rows, empty, not found, search | 24/24 passed | `evidence/live/app-e2e-live.txt`, `screenshots/live/` |
+
+Loading, request-failure, live-edit and route-switching behaviour was tested against a local database built from the same SQL files (`evidence/assignment-9`, `evidence/assignment-10`).
