@@ -13,7 +13,7 @@ Everything for each assignment is in this repo. Click a tag to see the code at t
 | A1–5 | Home, search, navigation, products, FlatList (local data) | [assignment-1](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-1) [assignment-2](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-2) [assignment-3](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-3) [assignment-4](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-4) [assignment-5](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-5) | [assignment-1-5-demo.mp4](demo/assignment-1-5-demo.mp4) | [1](screenshots/01-home.png) · [2](screenshots/03-category-stationery.png) |
 | A6 | Supabase schema and constraints | [assignment-6](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-6) | [assignment-6-demo.mp4](demo/assignment-6-demo.mp4) | [1](screenshots/assignment-6/table-definition-constraints.png) · [2](screenshots/assignment-6/foreign-key-rejects-orphan.png) |
 | A7 | Seed data, manual insert, SQL queries | [assignment-7](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-7) | [assignment-7-demo.mp4](demo/assignment-7-demo.mp4) | [1](screenshots/assignment-7/manual-insert-result.png) · [2](screenshots/assignment-7/count-per-category.png) |
-| A8 | Read-only Data API, RLS, Postman | [assignment-8](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-8) | [assignment-8-demo.mp4](demo/assignment-8-demo.mp4) | [1](screenshots/assignment-8/postman-get-200.png) · [2](screenshots/assignment-8/postman-patch-denied-401.png) |
+| A8 | Read-only Data API, RLS, Postman | [assignment-8](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-8) | [assignment-8-demo.mp4](demo/assignment-8-demo.mp4) | [1](screenshots/assignment-8/postman-app-get-categories-200.png) · [2](screenshots/assignment-8/postman-app-patch-denied-401.png) |
 | A9 | Supabase client, live Home categories | [assignment-9](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-9) | [assignment-9-demo.mp4](demo/assignment-9-demo.mp4) | [1](screenshots/live/01-home-live.png) · [2](screenshots/assignment-9/03-home-error.png) |
 | A10 | Live category products, empty/not found, odd rows | [assignment-10](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-10) | [assignment-10-demo.mp4](demo/assignment-10-demo.mp4) | [1](screenshots/live/03-category-odd-live.png) · [2](screenshots/live/04-category-empty-live.png) |
 
@@ -313,6 +313,8 @@ Import `database/postman/campusstore.postman_collection.json` and `campusstore.p
 | 8 | `DELETE /rest/v1/products?id=eq.<id>` | 401, denied |
 
 The collection has 19 test assertions; the run output is in `evidence/assignment-8/postman-run.txt` (key redacted).
+
+**Postman app screenshots** (live project, key hidden as `{{SUPABASE_PUBLISHABLE_KEY}}`): [GET categories 200](screenshots/assignment-8/postman-app-get-categories-200.png) · [GET products 200](screenshots/assignment-8/postman-app-get-products-200.png) · [PATCH denied 401 / 42501](screenshots/assignment-8/postman-app-patch-denied-401.png)
 
 **is_available check:** set `Cold Coffee Can` to `is_available = false` in Table Editor, it disappears from the public GET, then set it back to `true` and it returns.
 
