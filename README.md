@@ -144,7 +144,7 @@ type ProductCardProps  = { product: Product;  onAdd: (product: Product) => void 
 
 Assignments 1 to 5 scenarios still apply (search preview, clear, tabs, back). The final end-to-end run is in `evidence/assignment-10/e2e-results.txt` (43/43 passed). A summary is in the Assignment 10 section below.
 
-> `Alert.alert` does nothing in React Native Web, so the ADD alert has to be checked on a phone or emulator.
+> `Alert.alert` does nothing in React Native Web, so the ADD alert was checked on a phone in Expo Go: tapping ADD in Midnight Snacks shows the "Cart coming soon" alert.
 
 ## Change summary per milestone
 
@@ -383,7 +383,7 @@ Other checks: `npx tsc --noEmit` passes, Expo's ESLint config reports no problem
 ### Known limitations
 
 - Product and category images are temporary placehold.co PNGs. If that host is slow or blocked, the image box shows its grey background, and the rest of the card still works.
-- `Alert.alert` is not supported on web, so the ADD alert can only be seen on a phone or emulator.
+- `Alert.alert` is not supported on web. The ADD alert was checked on a phone in Expo Go.
 
 ## Live verification on the Supabase project
 
@@ -396,5 +396,7 @@ After the database files were run on the real project (schema, seed, manual Spor
 | Read policies: 2 SELECT policies for anon + authenticated, products limited to `is_available = true` | done | `screenshots/assignment-8/policies-live.png` |
 | Postman collection against the live Data API | 19/19 assertions passed, PATCH / POST / DELETE all `401` with `42501` | `evidence/live/postman-run-live.txt` |
 | App (web build) against the live project: Home, all 6 categories, product lists match the API, odd rows, empty, not found, search | 24/24 passed | `evidence/live/app-e2e-live.txt`, `screenshots/live/` |
+
+Checked on a phone in Expo Go against the live project: Home, Sports Corner empty state, and the ADD alert in Midnight Snacks.
 
 Loading, request-failure, live-edit and route-switching behaviour was tested against a local database built from the same SQL files (`evidence/assignment-9`, `evidence/assignment-10`).
