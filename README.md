@@ -4,6 +4,21 @@ A campus essentials browsing app built with **Expo, React Native, TypeScript, Ex
 
 It is a read-only browsing app. There is no login, cart or checkout. The ADD button just shows a "cart coming soon" alert and writes nothing.
 
+## Submission index
+
+Everything for each assignment is in this repo. Click a tag to see the code at that milestone.
+
+| Assignment | What it covers | Tag | Demo video (30–60 s) | Screenshots |
+| --- | --- | --- | --- | --- |
+| A1–5 | Home, search, navigation, products, FlatList (local data) | [assignment-1](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-1) [assignment-2](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-2) [assignment-3](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-3) [assignment-4](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-4) [assignment-5](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-5) | [assignment-1-5-demo.mp4](demo/assignment-1-5-demo.mp4) | [1](screenshots/01-home.png) · [2](screenshots/03-category-stationery.png) |
+| A6 | Supabase schema and constraints | [assignment-6](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-6) | [assignment-6-demo.mp4](demo/assignment-6-demo.mp4) | [1](screenshots/assignment-6/table-definition-constraints.png) · [2](screenshots/assignment-6/foreign-key-rejects-orphan.png) |
+| A7 | Seed data, manual insert, SQL queries | [assignment-7](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-7) | [assignment-7-demo.mp4](demo/assignment-7-demo.mp4) | [1](screenshots/assignment-7/manual-insert-result.png) · [2](screenshots/assignment-7/count-per-category.png) |
+| A8 | Read-only Data API, RLS, Postman | [assignment-8](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-8) | [assignment-8-demo.mp4](demo/assignment-8-demo.mp4) | [1](screenshots/assignment-8/postman-get-200.png) · [2](screenshots/assignment-8/postman-patch-denied-401.png) |
+| A9 | Supabase client, live Home categories | [assignment-9](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-9) | [assignment-9-demo.mp4](demo/assignment-9-demo.mp4) | [1](screenshots/live/01-home-live.png) · [2](screenshots/assignment-9/03-home-error.png) |
+| A10 | Live category products, empty/not found, odd rows | [assignment-10](https://github.com/anushkabhansalii/campusstore-mobile/tree/assignment-10) | [assignment-10-demo.mp4](demo/assignment-10-demo.mp4) | [1](screenshots/live/03-category-odd-live.png) · [2](screenshots/live/04-category-empty-live.png) |
+
+Test evidence: `evidence/` (one folder per assignment, plus `evidence/live` for the runs against the real Supabase project). Change summaries per milestone are further down this README.
+
 | Home (live categories) | Category (live products) | Odd number of products |
 | --- | --- | --- |
 | ![Home](screenshots/live/01-home-live.png) | ![Stationery](screenshots/live/02-category-stationery-live.png) | ![Odd count](screenshots/live/03-category-odd-live.png) |
